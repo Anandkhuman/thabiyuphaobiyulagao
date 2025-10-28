@@ -198,6 +198,8 @@
 
     @keyframes tumble { 0% { transform: scale(0.8) rotateX(0deg) rotateY(0deg) rotateZ(0deg); } 100% { transform: scale(1) rotateX(720deg) rotateY(1080deg) rotateZ(360deg); } }
     .betting-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    
+    /* === MODIFIED STYLES AS PER REQUEST === */
     .bet-spot {
         position: relative;
         border: 3px solid var(--gold);
@@ -209,15 +211,21 @@
         align-items: center;
         cursor: pointer;
         transition: transform 0.2s, filter 0.2s;
-        background-size: cover;
-        background-position: center;
+        background-color: green; /* Added background color */
     }
+    
     .bet-spot:hover:not(.locked) {
         filter: brightness(1.2);
         transform: translateY(-3px);
     }
+    
     .bet-spot.locked { cursor: not-allowed; opacity: 0.7; }
-    .bet-symbol { position: absolute; left: 0px; bottom: 0px; }
+
+    /* === MODIFIED STYLES AS PER REQUEST === */
+    .bet-symbol { 
+        /* Position is no longer absolute, parent flexbox handles centering */
+    }
+    
     .bet-symbol img, .dice img { display: block; object-fit: contain; }
     .bet-symbol img { width: 50px; height: 50px; }
     .dice img { width: 40px; height: 40px; }
@@ -1065,15 +1073,15 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // ================== FIREBASE CONFIGURATION ==================
     const firebaseConfig = {
-  apiKey: "AIzaSyBI8OiXTZ9UFpqbC-Lx2egLo8DGTZSM_xs",
-  authDomain: "thabiyuphaobiyulagao.firebaseapp.com",
-  databaseURL: "https://thabiyuphaobiyulagao-default-rtdb.firebaseio.com",
-  projectId: "thabiyuphaobiyulagao",
-  storageBucket: "thabiyuphaobiyulagao.firebasestorage.app",
-  messagingSenderId: "754133843979",
-  appId: "1:754133843979:web:6121ce39a616cfffa0470e",
-  measurementId: "G-YQTEFE6WSY"
-};
+      apiKey: "AIzaSyBI8OiXTZ9UFpqbC-Lx2egLo8DGTZSM_xs",
+      authDomain: "thabiyuphaobiyulagao.firebaseapp.com",
+      databaseURL: "https://thabiyuphaobiyulagao-default-rtdb.firebaseio.com",
+      projectId: "thabiyuphaobiyulagao",
+      storageBucket: "thabiyuphaobiyulagao.firebasestorage.app",
+      messagingSenderId: "754133843979",
+      appId: "1:754133843979:web:6121ce39a616cfffa0470e",
+      measurementId: "G-YQTEFE6WSY"
+    };
 
     
     firebase.initializeApp(firebaseConfig);
@@ -2166,7 +2174,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const spot = document.createElement('div');
             spot.className = 'bet-spot';
             spot.dataset.symbol = symbol.id;
-            spot.style.backgroundImage = `url('${symbol.background}')`;
+            // spot.style.backgroundImage = `url('${symbol.background}')`; // <<< MODIFIED: Removed background image
             spot.innerHTML = `<div class="bet-symbol"><img src="${symbol.image}" alt="${symbol.id}"></div><div class="bet-amount">0</div>`;
             spot.addEventListener('click', () => placeBet(symbol.id));
             bettingGridEl.appendChild(spot);
