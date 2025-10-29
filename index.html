@@ -884,7 +884,6 @@
             <button type="submit" class="btn">Update UPI</button>
         </form>
 
-        <!-- ==================== UPDATED WITHDRAWAL SETTINGS SECTION ==================== -->
         <hr style="border-color: var(--gold); opacity: 0.5;">   
         <h3 style="color: var(--gold);">Withdrawal Settings</h3>
         <form id="withdrawal-settings-form">
@@ -902,9 +901,7 @@
             </div>
             <button type="submit" class="btn">Update Withdrawal Settings</button>
         </form>
-        <!-- ==================== END SECTION ==================== -->
 
-        <!-- ==================== NEW REGISTRATION BONUS SETTINGS ==================== -->
         <hr style="border-color: var(--gold); opacity: 0.5;">
         <h3 style="color: var(--gold);">Bonus Settings</h3>
         <form id="bonus-settings-form">
@@ -918,6 +915,21 @@
             </div>
             <button type="submit" class="btn">Update Bonus</button>
         </form>
+
+        <!-- ==================== NEW: BETTING SETTINGS ==================== -->
+        <hr style="border-color: var(--gold); opacity: 0.5;">
+        <h3 style="color: var(--gold);">Betting Settings</h3>
+        <form id="bet-settings-form">
+            <div class="form-group">
+                <label for="admin-min-bet">Minimum Bet Amount (₹)</label>
+                <input type="number" id="admin-min-bet" placeholder="e.g., 10" required>
+            </div>
+            <div class="form-group">
+                <label for="admin-max-bet">Maximum Bet Amount (per spot) (₹)</label>
+                <input type="number" id="admin-max-bet" placeholder="e.g., 5000" required>
+            </div>
+            <button type="submit" class="btn">Update Bet Settings</button>
+        </form>
         <!-- ==================== END NEW SECTION ==================== -->
 
         <hr style="border-color: var(--gold); opacity: 0.5;">
@@ -930,7 +942,6 @@
             </label>
         </div>
         
-        <!-- ==================== MODAL ANNOUNCEMENT SECTION ==================== -->
         <hr style="border-color: var(--gold); opacity: 0.5;">
         <h3 style="color: var(--gold);">Modal Popup Announcement</h3>
         <form id="modal-announcement-form">
@@ -944,7 +955,6 @@
             </div>
             <button type="submit" class="btn">Post Popup Announcement</button>
         </form>
-        <!-- ==================== END SECTION ==================== -->
     </div>
 </main>
 
@@ -1100,6 +1110,11 @@ document.addEventListener('DOMContentLoaded', () => {
             chargePercent: 5,
             minAmount: 500
         },
+        // NEW: Betting settings state with defaults
+        betSettings: {
+            minBet: 10,
+            maxBet: 5000
+        },
         bonusSettings: {
             registrationAmount: 10,
             referralAmount: 30
@@ -1176,6 +1191,21 @@ document.addEventListener('DOMContentLoaded', () => {
             if (minBetsInput) minBetsInput.value = AppState.withdrawalSettings.minBets;
             if (chargeInput) chargeInput.value = AppState.withdrawalSettings.chargePercent;
             if (minAmountInput) minAmountInput.value = AppState.withdrawalSettings.minAmount;
+        }
+    });
+
+    // NEW: Listener for betting settings
+    db.ref('settings/betting').on('value', snapshot => {
+        const settings = snapshot.val();
+        if (settings) {
+            AppState.betSettings = { ...AppState.betSettings, ...settings };
+        }
+        
+        if (document.getElementById('page-admin').classList.contains('active')) {
+            const minBetInput = document.getElementById('admin-min-bet');
+            const maxBetInput = document.getElementById('admin-max-bet');
+            if (minBetInput) minBetInput.value = AppState.betSettings.minBet;
+            if (maxBetInput) maxBetInput.value = AppState.betSettings.maxBet;
         }
     });
 
@@ -1806,6 +1836,16 @@ document.addEventListener('DOMContentLoaded', () => {
         if (adminReferralBonusInput) {
             adminReferralBonusInput.value = AppState.bonusSettings.referralAmount;
         }
+        
+        // Populate betting settings fields
+        const adminMinBetInput = document.getElementById('admin-min-bet');
+        const adminMaxBetInput = document.getElementById('admin-max-bet');
+        if (adminMinBetInput) {
+            adminMinBetInput.value = AppState.betSettings.minBet;
+        }
+        if (adminMaxBetInput) {
+            adminMaxBetInput.value = AppState.betSettings.maxBet;
+        }
     };
 
     const renderUserManagementPage = () => {
@@ -2174,7 +2214,6 @@ document.addEventListener('DOMContentLoaded', () => {
             const spot = document.createElement('div');
             spot.className = 'bet-spot';
             spot.dataset.symbol = symbol.id;
-            // spot.style.backgroundImage = `url('${symbol.background}')`; // <<< MODIFIED: Removed background image
             spot.innerHTML = `<div class="bet-symbol"><img src="${symbol.image}" alt="${symbol.id}"></div><div class="bet-amount">0</div>`;
             spot.addEventListener('click', () => placeBet(symbol.id));
             bettingGridEl.appendChild(spot);
@@ -2468,11 +2507,29 @@ document.addEventListener('DOMContentLoaded', () => {
         updateLiveBetsOnServer();
     };
 
+    // MODIFIED: This function now enforces min/max bet rules
     const placeBet = (symbolId) => {
         if (gameState.isBettingLocked || !AppState.currentUser || AppState.currentUser.role === 'admin') return;
+        
+        // NEW VALIDATION: Minimum bet amount (chip value)
+        if (gameState.selectedChipValue < AppState.betSettings.minBet) {
+            alert(`Minimum bet amount is ₹${AppState.betSettings.minBet}. Please select a chip of this value or higher.`);
+            return;
+        }
+        
+        // NEW VALIDATION: Maximum bet amount on a single spot
+        const newTotalOnSpot = gameState.currentBets[symbolId] + gameState.selectedChipValue;
+        if (newTotalOnSpot > AppState.betSettings.maxBet) {
+            alert(`The maximum bet on a single spot is ₹${AppState.betSettings.maxBet}. You cannot place this bet.`);
+            return;
+        }
+
+        // Existing validation
         if (AppState.currentUser.balance < gameState.selectedChipValue) {
             alert("Insufficient balance for this bet!"); return;
         }
+        
+        // If all checks pass, proceed
         AppState.currentUser.balance -= gameState.selectedChipValue; 
         gameState.currentBets[symbolId] += gameState.selectedChipValue;
         updateGameDisplay();
@@ -2568,6 +2625,30 @@ document.addEventListener('DOMContentLoaded', () => {
         const newSettings = { registrationAmount: registrationBonus, referralAmount: referralBonus };
         db.ref('settings/bonuses').update(newSettings)
             .then(() => alert('Bonus settings updated successfully!'))
+            .catch(err => alert('Error updating settings: ' + err.message));
+    });
+
+    // NEW: Event listener for the betting settings form
+    document.getElementById('bet-settings-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        if (AppState.currentUser?.role !== 'admin') return;
+        
+        const minBet = parseInt(document.getElementById('admin-min-bet').value, 10);
+        const maxBet = parseInt(document.getElementById('admin-max-bet').value, 10);
+
+        if (isNaN(minBet) || minBet < 0 || isNaN(maxBet) || maxBet <= 0) {
+            alert('Please enter valid, positive numbers for bet amounts.');
+            return;
+        }
+
+        if (minBet >= maxBet) {
+            alert('Minimum bet must be less than the maximum bet.');
+            return;
+        }
+
+        const newSettings = { minBet, maxBet };
+        db.ref('settings/betting').update(newSettings)
+            .then(() => alert('Betting settings updated successfully!'))
             .catch(err => alert('Error updating settings: ' + err.message));
     });
 
